@@ -1,0 +1,13 @@
+# torch is installed separately with CUDA:  pip install torch --index-url https://download.pytorch.org/whl/cu128
+transformers>=4.57
+peft>=0.17
+accelerate>=1.10
+bitsandbytes>=0.47
+sentence-transformers>=5.0
+huggingface_hub>=0.35
+pandas>=2.2
+pyarrow>=21
+fastapi>=0.118
+uvicorn>=0.37
+pytest>=8.4
+httpx>=0.28
