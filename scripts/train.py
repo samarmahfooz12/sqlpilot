@@ -64,6 +64,7 @@ def main() -> None:
     ap.add_argument("--max-len", type=int, default=1024)
     ap.add_argument("--batch", type=int, default=2)
     ap.add_argument("--accum", type=int, default=8)
+    ap.add_argument("--resume", action="store_true", help="continue from the newest checkpoint in --out")
     a = ap.parse_args()
 
     tok, mdl = M.load()
@@ -78,11 +79,12 @@ def main() -> None:
     args = TrainingArguments(
         output_dir=a.out, num_train_epochs=a.epochs, per_device_train_batch_size=a.batch,
         gradient_accumulation_steps=a.accum, learning_rate=2e-4, lr_scheduler_type="cosine",
-        warmup_ratio=0.03, bf16=True, logging_steps=10, save_strategy="steps", save_steps=100,
-        save_total_limit=2, report_to=[], group_by_length=True, remove_unused_columns=False,
+        warmup_steps=0.03, bf16=True, logging_steps=10, save_strategy="steps", save_steps=100,
+        save_total_limit=2, report_to=[], remove_unused_columns=False,
         gradient_checkpointing=True, dataloader_num_workers=0, optim="paged_adamw_8bit")
     t0 = time.perf_counter()
-    Trainer(model=mdl, args=args, train_dataset=ds, data_collator=collate(tok.pad_token_id)).train()
+    Trainer(model=mdl, args=args, train_dataset=ds, data_collator=collate(tok.pad_token_id)).train(
+        resume_from_checkpoint=True if a.resume and any(Path(a.out).glob("checkpoint-*")) else None)
     mdl.save_pretrained(a.out)
     meta = {"train_examples": len(ds), "minutes": round((time.perf_counter() - t0) / 60, 1),
             "gpu": torch.cuda.get_device_name(0), **vars(a)}
